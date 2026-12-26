@@ -1,0 +1,42 @@
+name: fetch
+# Started by the Nahan downloader. Runs yt-dlp on GitHub's fast network, locks each file on this machine
+# with the key of your Nahan "Downloader" request link, and uploads it to your Nahan. GitHub never keeps the file.
+run-name: "Nahan ${{ inputs.mode }} ${{ inputs.job }}"
+on:
+  workflow_dispatch:
+    inputs:
+      job: { required: true }
+      jt: { required: true }
+      url: { required: true }
+      mode: { required: true }
+      site: { required: true }
+      rid: { required: false, default: "" }
+      opts: { required: false, default: "{}" }
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github }
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Get yt-dlp
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL -o "$HOME/bin/yt-dlp" https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
+          chmod +x "$HOME/bin/yt-dlp"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Fetch
+        env:
+          JOB: ${{ inputs.job }}
+          JT: ${{ inputs.jt }}
+          URL: ${{ inputs.url }}
+          MODE: ${{ inputs.mode }}
+          SITE: ${{ inputs.site }}
+          RID: ${{ inputs.rid }}
+          OPTS: ${{ inputs.opts }}
+        run: node .github/fetch.mjs
